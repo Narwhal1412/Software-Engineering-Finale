@@ -8,7 +8,12 @@ export const ST = {
   completed: 'Hoàn thành',
   cancelled: 'Đã hủy'
 };
-export const PAY = { cod: 'Khi nhận hàng', bank: 'Chuyển khoản' };
+export const PAY = {
+  cod: 'Thanh toán khi nhận hàng',
+  bank: 'Chuyển khoản',
+  wallet: 'Ví điện tử',
+  qr: 'Thanh toán bằng QR'
+};
 export const toast = m => window.dispatchEvent(new CustomEvent('toast', { detail: m }));
 // Chạy một thao tác API; lỗi hiện trong form (setErr) hoặc thành thông báo nổi
 export const run = async (fn, setErr) => {
@@ -35,6 +40,12 @@ const ICONS = {
     </>
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  user: <path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  wallet: <path d="M19 7V5H5a2 2 0 0 0 0 4h15v11H5a2 2 0 0 1-2-2V7m17 5h-5v5h5m-2-2.5h.1" />,
+  qr: <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 14h3v3h3v4h-4m-3-1v1" />,
+  chart: <path d="M4 4v16h16M8 15l4-4 3 2 5-6" />,
+  list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   shield: (
     <>
       <path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z" />

@@ -19,7 +19,7 @@ api.js - lớp gọi API duy nhất của front end. Backend chỉ cần làm đ
   GET    /api/cart -> [{productId, quantity, product}]                      (cần đăng nhập)
   POST   /api/cart/items {productId, quantity} ; PATCH /api/cart/items/:productId {quantity>=1}
   DELETE /api/cart/items/:productId                (các lệnh trên đều trả về giỏ hàng mới)
-  POST   /api/orders {fullName, phone, address, paymentMethod: 'cod'|'bank'} -> order
+  POST   /api/orders {fullName, phone, address, paymentMethod: 'cod'|'bank'|'wallet'|'qr'} -> order
          (backend tạo đơn từ giỏ hàng, lấy giá từ DB, lưu snapshot, xóa giỏ, status 'pending')
   GET    /api/orders -> [order]  (đơn của người dùng hiện tại)
   GET    /api/me -> user ; PUT /api/me {displayName, phone, address} -> user      (cần đăng nhập)

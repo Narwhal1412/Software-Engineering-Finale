@@ -83,7 +83,7 @@ CREATE TABLE orders (
   total          BIGINT       NOT NULL,
   status         ENUM('pending','confirmed','shipped','completed','cancelled')
                               NOT NULL DEFAULT 'pending',
-  payment_method ENUM('cod','bank') NOT NULL,
+  payment_method ENUM('cod','bank','wallet','qr') NOT NULL,
   full_name      VARCHAR(100) NOT NULL,
   phone          VARCHAR(20)  NOT NULL,
   address        VARCHAR(500) NOT NULL,

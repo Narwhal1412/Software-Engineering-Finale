@@ -74,7 +74,8 @@ describe('Shop (trang cửa hàng)', () => {
 
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from './App.jsx';
 import Shop from './Shop.jsx';
 
 // Mock api.js: frontend test không cần backend thật.
@@ -127,6 +128,10 @@ const { fakeApi, resetFake } = vi.hoisted(() => {
       else cart.push({ productId, quantity });
       return withProduct();
     },
+    placeOrder: vi.fn(async () => {
+      cart = [];
+      return { id: 42 };
+    }),
     register: async b => {
       if (b.password !== b.confirmPassword) throw new Error('Mật khẩu nhập lại không khớp');
       return { user: { id: 99, email: b.email, displayName: b.displayName, role: 'user' }, token: 'fake-token' };
@@ -145,6 +150,58 @@ vi.mock('./api.js', () => ({ default: fakeApi }));
 
 beforeEach(() => {
   resetFake();
+  fakeApi.placeOrder.mockClear();
+});
+
+afterEach(() => {
+  history.replaceState(null, '', location.pathname);
+  vi.restoreAllMocks();
+});
+
+describe('Mua hàng', () => {
+  const customer = {
+    id: 2, email: 'customer@test.vn', role: 'user', displayName: 'Khách mua hàng',
+    phone: '0912345678', address: 'TP. Hồ Chí Minh'
+  };
+
+  it('mở trình sửa thông tin từ menu tên tài khoản rồi đăng xuất', async () => {
+    localStorage.setItem('user', JSON.stringify(customer));
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: customer.displayName }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trang cá nhân' }));
+    const profile = screen.getByRole('dialog', { name: 'Thông tin tài khoản' });
+    expect(within(profile).getByLabelText('Tên hiển thị')).toHaveValue(customer.displayName);
+    await userEvent.click(within(profile).getByRole('button', { name: 'Đóng' }));
+    await userEvent.click(screen.getByRole('button', { name: customer.displayName }));
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    expect(screen.getByRole('button', { name: 'Đăng nhập / Đăng ký' })).toBeInTheDocument();
+  });
+
+  it('chuyển từ giỏ sang trang đặt hàng và gửi lựa chọn thanh toán QR', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    localStorage.setItem('user', JSON.stringify(customer));
+    await fakeApi.addToCart(1);
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Giỏ hàng (1)' }));
+    const dialog = screen.getByRole('dialog', { name: 'Giỏ hàng' });
+    expect(within(dialog).queryByLabelText('Họ tên người nhận')).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Đặt hàng' }));
+    expect(await screen.findByRole('heading', { name: 'Đặt hàng', level: 1 })).toBeInTheDocument();
+    expect(location.hash).toBe('#/checkout');
+    expect(screen.getByLabelText('Họ tên người nhận')).toHaveValue(customer.displayName);
+    expect(screen.getByRole('radio', { name: /Thanh toán khi nhận hàng/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Ví điện tử/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /Thanh toán bằng QR/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+    expect(await screen.findByRole('heading', { name: 'Đơn hàng #42' })).toBeInTheDocument();
+    expect(fakeApi.placeOrder).toHaveBeenCalledOnce();
+    expect(fakeApi.placeOrder).toHaveBeenCalledWith({
+      fullName: customer.displayName, phone: customer.phone, address: customer.address, paymentMethod: 'qr'
+    });
+    expect(screen.getByRole('button', { name: 'Giỏ hàng (0)' })).toBeInTheDocument();
+  });
 });
 
 describe('Shop (trang cửa hàng)', () => {
@@ -220,7 +277,7 @@ describe('Shop (trang cửa hàng)', () => {
     render(<Shop user={null} setUser={vi.fn()} />);
     await userEvent.click(await screen.findByText('PC Gaming Forge R7'));
     const dlg = await screen.findByRole('dialog', { name: 'PC Gaming Forge R7' });
-    expect(within(dlg).getByText('Bảo hành chính hãng 24 tháng')).toBeInTheDocument();
+    expect(within(dlg).getByText('Bảo hành PC lắp sẵn 24 tháng')).toBeInTheDocument();
     expect(within(dlg).getByRole('button', { name: 'Hết hàng' })).toBeDisabled();
     expect(within(dlg).queryByText('Bảo hành chính hãng 36 tháng')).not.toBeInTheDocument();
     expect(within(dlg).getByText('Đổi trả trong 7 ngày')).toBeInTheDocument();

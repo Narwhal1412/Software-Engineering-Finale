@@ -28,7 +28,7 @@ export default function App() {
       {hash.startsWith('#/admin') ? (
         <Admin user={user} setUser={setUser} hash={hash} />
       ) : (
-        <Shop user={user} setUser={setUser} />
+        <Shop user={user} setUser={setUser} checkout={hash === '#/checkout'} />
       )}
       <Toast />
     </>

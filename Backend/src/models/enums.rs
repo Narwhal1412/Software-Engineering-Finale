@@ -108,6 +108,10 @@ pub enum PaymentMethod {
     Cod,
     /// Chuyển khoản ngân hàng.
     Bank,
+    /// Ví điện tử.
+    Wallet,
+    /// Thanh toán bằng mã QR.
+    Qr,
 }
 
 impl PaymentMethod {
@@ -116,6 +120,8 @@ impl PaymentMethod {
         match self {
             Self::Cod => "cod",
             Self::Bank => "bank",
+            Self::Wallet => "wallet",
+            Self::Qr => "qr",
         }
     }
 }
@@ -127,6 +133,8 @@ impl FromStr for PaymentMethod {
         match raw {
             "cod" => Ok(Self::Cod),
             "bank" => Ok(Self::Bank),
+            "wallet" => Ok(Self::Wallet),
+            "qr" => Ok(Self::Qr),
             other => Err(ParseEnumError::new("payment method", other)),
         }
     }

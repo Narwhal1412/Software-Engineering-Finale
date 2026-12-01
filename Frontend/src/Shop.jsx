@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api from './api.js';
+import Checkout, { CartTotal, cartHasStockIssue } from './Checkout.jsx';
 import { Field, Icon, Modal, OrderBox, run, toast, vnd } from './ui.jsx';
 import { policiesFor } from './perks.js';
 
@@ -86,45 +87,38 @@ function AuthModal({ onClose, setUser }) {
   );
 }
 
-function CartModal({ cart, reload, onClose }) {
-  const [f, setF] = useState({ fullName: '', phone: '', address: '', paymentMethod: 'cod' });
+function CartModal({ cart, updateCart, onCheckout, onClose }) {
   const [err, setErr] = useState('');
-  const set = k => e => setF({ ...f, [k]: e.target.value });
-  const total = cart.reduce((n, i) => n + i.product.price * i.quantity, 0);
-  const qty = (id, n) =>
-    run(async () => {
-      await api.setQty(id, n);
-      await reload();
-    });
-  const submit = e => {
-    e.preventDefault();
+  const [busy, setBusy] = useState(false);
+  const stockIssue = cartHasStockIssue(cart || []);
+  async function change(action) {
+    setBusy(true);
     setErr('');
-    run(async () => {
-      const o = await api.placeOrder(f);
-      await reload();
-      onClose();
-      toast('Đặt hàng thành công, mã đơn #' + o.id);
-    }, setErr);
-  };
-  const count = cart.reduce((n, i) => n + i.quantity, 0);
+    await run(async () => updateCart(await action()), setErr);
+    setBusy(false);
+  }
+  const count = cart?.reduce((n, i) => n + i.quantity, 0);
   return (
     <Modal title="Giỏ hàng" wide cls="cart" onClose={onClose}>
-      {cart.length === 0 ? (
+      {!cart ? (
+        <p className="empty">Đang tải giỏ hàng…</p>
+      ) : cart.length === 0 ? (
         <div className="empty">
           <div className="empty-ic">
             <Icon name="cart" size={44} />
           </div>
-          Giỏ hàng trống. Chọn sản phẩm rồi bấm Thêm vào giỏ.
+          <strong>Giỏ hàng của bạn đang trống</strong>
         </div>
       ) : (
         <>
-          <div className="cart-list">
+          <p className="cart-count">{count} sản phẩm</p>
+          <div className="cart-list" aria-busy={busy}>
             {cart.map(i => (
               <div className="citem" key={i.productId}>
                 {i.product.imageUrl ? (
                   <img className="cthumb" src={i.product.imageUrl} alt="" />
                 ) : (
-                  <div className="cthumb" aria-hidden="true" />
+                  <div className="cthumb placeholder"><Icon name="box" /></div>
                 )}
                 <div className="cinfo">
                   <strong>{i.product.name}</strong>
@@ -137,77 +131,39 @@ function CartModal({ cart, reload, onClose }) {
                 </div>
                 <div className="cside">
                   <div className="stepper">
-                    <button className="btn" aria-label="Giảm số lượng" onClick={() => qty(i.productId, i.quantity - 1)}>
+                    <button className="btn" aria-label="Giảm số lượng" disabled={busy || i.quantity <= 1} onClick={() => change(() => api.setQty(i.productId, i.quantity - 1))}>
                       −
                     </button>
                     <span>{i.quantity}</span>
                     <button
                       className="btn"
                       aria-label="Tăng số lượng"
-                      disabled={i.quantity >= i.product.stock}
+                      disabled={busy || i.quantity >= i.product.stock || i.quantity >= 99}
                       title={i.quantity >= i.product.stock ? 'Đã đạt số lượng tối đa trong kho' : undefined}
-                      onClick={() => qty(i.productId, i.quantity + 1)}
+                      onClick={() => change(() => api.setQty(i.productId, i.quantity + 1))}
                     >
                       +
                     </button>
                   </div>
                   <span className="csub">{vnd(i.product.price * i.quantity)}</span>
-                  <button
-                    className="link-btn"
-                    onClick={() =>
-                      run(async () => {
-                        await api.removeFromCart(i.productId);
-                        await reload();
-                      })
-                    }
-                  >
-                    Bỏ
+                  <button className="link-btn" disabled={busy} onClick={() => change(() => api.removeFromCart(i.productId))}>
+                    Xóa
                   </button>
                 </div>
               </div>
             ))}
           </div>
-          <div className="csum">
-            <span className="tag">{count} sản phẩm</span>
-            <div className="total">Tổng: {vnd(total)}</div>
-          </div>
-          <form className="checkout" onSubmit={submit}>
-            <h3>Thông tin giao hàng</h3>
-            <div className="fgrid">
-              <div>
-                <Field id="oName" label="Họ tên người nhận" required value={f.fullName} onChange={set('fullName')} />
-              </div>
-              <div>
-                <Field
-                  id="oPhone"
-                  label="Số điện thoại"
-                  type="tel"
-                  required
-                  pattern="[0-9]{9,11}"
-                  title="9 đến 11 chữ số"
-                  value={f.phone}
-                  onChange={set('phone')}
-                />
-              </div>
+          <div className="cart-footer">
+            <CartTotal cart={cart} />
+            {(err || stockIssue) && <p className="err" role="alert">{err || 'Vui lòng cập nhật các sản phẩm vượt quá tồn kho.'}</p>}
+            <div className="cart-actions">
+              <button className="btn" onClick={onClose}>Đóng</button>
+              <button className="btn main" disabled={busy || stockIssue} onClick={onCheckout}>Đặt hàng</button>
             </div>
-            <Field id="oAddr" label="Địa chỉ giao hàng" required value={f.address} onChange={set('address')} />
-            <label htmlFor="oPay">Thanh toán</label>
-            <select id="oPay" value={f.paymentMethod} onChange={set('paymentMethod')}>
-              <option value="cod">Thanh toán khi nhận hàng</option>
-              <option value="bank">Chuyển khoản ngân hàng</option>
-            </select>
-            <p className="err" role="alert">
-              {err}
-            </p>
-            <button className="btn main block">Đặt hàng</button>
-          </form>
+          </div>
         </>
       )}
-      <div className="row">
-        <button className="btn" onClick={onClose}>
-          Đóng
-        </button>
-      </div>
+      {!cart?.length && <div className="row"><button className="btn" onClick={onClose}>Đóng</button></div>}
     </Modal>
   );
 }
@@ -363,14 +319,49 @@ function HelpModal({ onClose }) {
   );
 }
 
-export default function Shop({ user, setUser }) {
+function AccountMenu({ name, onProfile, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const menu = useRef(null);
+  const trigger = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = event => {
+      if (!menu.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+
+  return (
+    <div className="account-menu" ref={menu} onKeyDown={event => {
+      if (event.key === 'Escape' && open) {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }}>
+      <button className="btn account-trigger" ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="user" size={18} /><span>{name}</span><Icon name="chevron" size={15} />
+      </button>
+      {open && (
+        <div className="account-dropdown">
+          <button onClick={() => { setOpen(false); onProfile(); }}>Trang cá nhân</button>
+          <button onClick={() => { setOpen(false); onLogout(); }}>Đăng xuất</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Shop({ user, setUser, checkout = false }) {
   const [cats, setCats] = useState([]);
   const [prods, setProds] = useState([]);
   const [q, setQ] = useState('');
   const [dq, setDq] = useState('');
   const [cat, setCat] = useState('');
   const [sort, setSort] = useState('new');
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(null);
+  const [order, setOrder] = useState(null);
   const [modal, setModal] = useState(null);
   const [detail, setDetail] = useState(null);
   const [policies, setPolicies] = useState([]);
@@ -387,10 +378,24 @@ export default function Shop({ user, setUser }) {
   useEffect(() => {
     run(async () => setProds(await api.products({ q: dq, categoryId: cat, sort })));
   }, [dq, cat, sort]);
-  const loadCart = useCallback(async () => setCart(user ? (await run(() => api.cart())) || [] : []), [user]);
   useEffect(() => {
-    loadCart();
-  }, [loadCart]);
+    let active = true;
+    if (user) {
+      run(async () => {
+        const updated = await api.cart();
+        if (active) setCart(updated);
+      }, error => {
+        if (active) {
+          setCart([]);
+          toast(error);
+        }
+      });
+    }
+    return () => { active = false; };
+  }, [user]);
+  useEffect(() => {
+    if (!checkout || !user) setOrder(null);
+  }, [checkout, user]);
 
   const needLogin = () => {
     if (user) return false;
@@ -401,8 +406,7 @@ export default function Shop({ user, setUser }) {
   const add = (id, onSuccess) => {
     if (needLogin()) return;
     return run(async () => {
-      await api.addToCart(id);
-      await loadCart();
+      setCart(await api.addToCart(id));
       toast('Đã thêm vào giỏ hàng');
       onSuccess?.();
     });
@@ -411,54 +415,47 @@ export default function Shop({ user, setUser }) {
     setDetail(p);
     setModal('detail');
   };
-  const count = cart.reduce((n, i) => n + i.quantity, 0);
+  const count = user ? (cart || []).reduce((n, i) => n + i.quantity, 0) : 0;
   const curCat = cats.find(c => String(c.id) === cat);
   const catName = id => (cats.find(c => c.id === id) || {}).name || 'Chưa phân loại';
 
   return (
     <>
       <div className="strip">Linh kiện PC và PC lắp sẵn · Hỗ trợ 8:00 - 21:00</div>
-      <header>
-        <div className="bar">
-          <div className="brand">
+      <header className="shop-header">
+        <div className="bar shop-bar">
+          <a className="brand" href="#/">
             Tech<b>Box</b>
-          </div>
-          <input
-            className="search"
-            type="search"
-            placeholder="Bạn cần tìm gì? Nhập tên hoặc cấu hình"
-            aria-label="Tìm sản phẩm"
-            value={q}
-            onChange={e => setQ(e.target.value)}
-          />
-          <button className="btn" onClick={() => needLogin() || setModal('cart')}>
-            Giỏ hàng ({count})
-          </button>
-          {user ? (
-            <span id="userbox">
-              {user.displayName}
-              <button className="btn" onClick={() => setModal('prof')}>
-                Tài khoản
-              </button>
-              <button className="btn" onClick={() => setModal('orders')}>
-                Đơn hàng
-              </button>
-              {user.role === 'admin' && (
-                <a className="btn" href="#/admin">
-                  Trang quản trị
-                </a>
-              )}
-              <button className="btn" onClick={() => setUser(null)}>
-                Đăng xuất
-              </button>
-            </span>
-          ) : (
-            <button className="btn" onClick={() => setModal('auth')}>
-              Đăng nhập / Đăng ký
+          </a>
+          {!checkout && <label className="shop-search">
+            <Icon name="search" size={18} />
+            <input
+              className="search"
+              type="search"
+              placeholder="Tìm sản phẩm theo tên hoặc cấu hình"
+              aria-label="Tìm sản phẩm"
+              value={q}
+              onChange={e => setQ(e.target.value)}
+            />
+          </label>}
+          <div className="shop-actions">
+            <button className="btn" onClick={() => needLogin() || setModal('cart')}>
+              <Icon name="cart" size={18} /> Giỏ hàng ({count})
             </button>
-          )}
+            <button className="btn" onClick={() => needLogin() || setModal('orders')}>
+              <Icon name="box" size={18} /> Đơn hàng
+            </button>
+            {user ? (
+              <AccountMenu name={user.displayName} onProfile={() => setModal('prof')} onLogout={() => {
+                setCart(null);
+                setUser(null);
+              }} />
+            ) : (
+              <button className="btn" onClick={() => setModal('auth')}>Đăng nhập / Đăng ký</button>
+            )}
+          </div>
         </div>
-        <nav aria-label="Danh mục sản phẩm">
+        {!checkout && <nav aria-label="Danh mục sản phẩm">
           <ul className="cats">
             {[{ id: '', name: 'Tất cả' }, ...cats].map(c => (
               <li key={c.id}>
@@ -467,10 +464,22 @@ export default function Shop({ user, setUser }) {
                 </button>
               </li>
             ))}
+            {user?.role === 'admin' && <li className="shop-admin-link"><a href="#/admin">Trang quản trị</a></li>}
           </ul>
-        </nav>
+        </nav>}
       </header>
-      <main>
+      {checkout ? (
+        <Checkout
+          key={user?.id}
+          user={user}
+          cart={cart}
+          order={user ? order : null}
+          onLogin={() => setModal('auth')}
+          onCart={() => setModal('cart')}
+          onOrders={() => setModal('orders')}
+          onPlaced={placed => { setCart([]); setOrder(placed); }}
+        />
+      ) : <main>
         <section className="hero">
           <h2>Build PC và linh kiện chính hãng</h2>
           <p>CPU, card đồ họa, RAM, ổ cứng và PC lắp sẵn cho học tập, làm việc, chơi game.</p>
@@ -524,7 +533,7 @@ export default function Shop({ user, setUser }) {
             </article>
           ))}
         </div>
-      </main>
+      </main>}
       <footer>
         <div className="foot">
           <div>
@@ -582,12 +591,9 @@ export default function Shop({ user, setUser }) {
           <div>
             <h4>Hỗ trợ thanh toán</h4>
             <div className="chips">
-              <span>Tiền mặt</span>
-              <span>Chuyển khoản</span>
-              <span>QR Code</span>
-              <span>Visa</span>
-              <span>Mastercard</span>
-              <span>MoMo</span>
+              <span>Khi nhận hàng</span>
+              <span>QR</span>
+              <span>Ví điện tử</span>
             </div>
             <h4 className="sp">Đơn vị vận chuyển</h4>
             <div className="chips">
@@ -602,13 +608,18 @@ export default function Shop({ user, setUser }) {
           email và các đơn vị liệt kê ở trên chỉ là nội dung minh họa.
         </p>
       </footer>
-      <button className="fab" onClick={() => setModal('help')}>
+      {!checkout && <button className="fab" onClick={() => setModal('help')}>
         Bạn cần hỗ trợ gì?
-      </button>
+      </button>}
       {modal === 'auth' && <AuthModal onClose={close} setUser={setUser} />}
-      {modal === 'cart' && <CartModal cart={cart} reload={loadCart} onClose={close} />}
-      {modal === 'prof' && <ProfileModal user={user} setUser={setUser} onClose={close} />}
-      {modal === 'orders' && <OrdersModal onClose={close} />}
+      {user && modal === 'cart' && (
+        <CartModal cart={cart} updateCart={setCart} onClose={close} onCheckout={() => {
+          close();
+          location.hash = '/checkout';
+        }} />
+      )}
+      {user && modal === 'prof' && <ProfileModal user={user} setUser={setUser} onClose={close} />}
+      {user && modal === 'orders' && <OrdersModal onClose={close} />}
       {modal === 'help' && <HelpModal onClose={close} />}
       {modal === 'detail' && detail && (
         <ProductModal

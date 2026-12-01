@@ -20,7 +20,7 @@
 //   POST   /api/cart/items {productId, quantity} ; PATCH /api/cart/items/:productId {quantity>=1}
 //   DELETE /api/cart/items/:productId                (các lệnh trên đều trả về giỏ hàng mới)
 //          (số lượng trong giỏ không được vượt tồn kho `stock` của sản phẩm: HTTP 409 {message})
-//   POST   /api/orders {fullName, phone, address, paymentMethod: 'cod'|'bank'} -> order
+//   POST   /api/orders {fullName, phone, address, paymentMethod: 'cod'|'bank'|'wallet'|'qr'} -> order
 //          (backend tạo đơn từ giỏ hàng, lấy giá từ DB, lưu snapshot, trừ tồn kho, xóa giỏ, status 'pending';
 //           HTTP 409 {message} nếu có sản phẩm không đủ hàng, khi đó không có gì thay đổi; hủy đơn sẽ hoàn lại tồn kho)
 //   GET    /api/orders -> [order]  (đơn của người dùng hiện tại)

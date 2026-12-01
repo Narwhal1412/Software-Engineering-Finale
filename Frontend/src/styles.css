@@ -99,11 +99,6 @@ header .btn {
 header .btn:hover {
   background: #2b303a;
 }
-#userbox {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
 nav {
   border-top: 1px solid #343a46;
 }
@@ -928,27 +923,6 @@ dialog {
   font-weight: 700;
   color: var(--red);
   font-variant-numeric: tabular-nums;
-}
-.csum {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--bg);
-  border-radius: 10px;
-  padding: 4px 14px;
-  margin: 12px 0;
-}
-.csum .total {
-  margin: 8px 0;
-  color: var(--red);
-}
-.checkout {
-  border-top: 1px solid var(--line);
-  padding-top: 4px;
-}
-.checkout h3 {
-  margin: 12px 0 0;
-  font-size: 1rem;
 }
 .fgrid {
   display: grid;

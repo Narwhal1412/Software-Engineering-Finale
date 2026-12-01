@@ -12,6 +12,10 @@ const TABS = {
   users: 'Thành viên'
 };
 
+const TAB_ICONS = {
+  stats: 'chart', products: 'box', categories: 'list', policies: 'shield', orders: 'cart', users: 'user'
+};
+
 function Gate({ user, setUser }) {
   const [f, setF] = useState({ email: '', password: '' });
   const [msg, setMsg] = useState('');
@@ -109,12 +113,12 @@ export function StatsView({ d }) {
   const pending = orders.filter(o => o.status === 'pending').length;
   const avg = live.length ? Math.round(s.revenue / live.length) : 0;
   const kpi = [
-    ['Doanh thu', vnd(s.revenue)],
-    ['Đơn hàng', s.orders],
-    ['Đơn chờ xác nhận', pending],
-    ['Giá trị đơn trung bình', vnd(avg)],
-    ['Sản phẩm', s.products],
-    ['Thành viên', s.users]
+    ['Doanh thu', vnd(s.revenue), 'chart'],
+    ['Đơn hàng', s.orders, 'cart'],
+    ['Đơn chờ xác nhận', pending, 'list'],
+    ['Giá trị đơn trung bình', vnd(avg), 'card'],
+    ['Sản phẩm', s.products, 'box'],
+    ['Thành viên', s.users, 'user']
   ];
   return (
     <>
@@ -122,8 +126,9 @@ export function StatsView({ d }) {
         <h1>Thống kê</h1>
       </div>
       <div className="stats">
-        {kpi.map(([k, v]) => (
+        {kpi.map(([k, v, icon]) => (
           <div className="stat" key={k}>
+            <span className="panel-icon"><Icon name={icon} /></span>
             <b>{v}</b>
             <span className="tag">{k}</span>
           </div>
@@ -749,25 +754,22 @@ function Users({ ask }) {
 export default function Admin({ user, setUser, hash }) {
   const ok = !!user && user.role === 'admin';
   const part = hash.split('/')[2];
-  const tab = TABS[part] ? part : 'stats';
+  const tab = Object.hasOwn(TABS, part) ? part : 'stats';
   const [conf, setConf] = useState(null);
   const ask = (msg, fn) => setConf({ msg, fn });
   return (
-    <>
+    <div className="admin-app">
       <header className="atop">
-        <div className="bar">
-          <div className="brand">
-            Tech<b>Box</b> Quản trị
+        <div className="bar admin-bar">
+          <div className="admin-brand">
+            <a className="brand" href="#/admin">Tech<b>Box</b></a>
+            <span>Quản trị</span>
           </div>
-          {user && <span>{user.displayName}</span>}
-          <a className="btn" href="#/">
-            Về cửa hàng
-          </a>
-          {user && (
-            <button className="btn" onClick={() => setUser(null)}>
-              Đăng xuất
-            </button>
-          )}
+          <div className="admin-actions">
+            {user && <span className="admin-user"><Icon name="user" size={18} /> {user.displayName}</span>}
+            <a className="btn" href="#/">Về cửa hàng</a>
+            {user && <button className="btn" onClick={() => setUser(null)}>Đăng xuất</button>}
+          </div>
         </div>
       </header>
       {!ok ? (
@@ -783,18 +785,18 @@ export default function Admin({ user, setUser, hash }) {
                   location.hash = '/admin/' + k;
                 }}
               >
-                {v}
+                <Icon name={TAB_ICONS[k]} size={18} /> {v}
               </button>
             ))}
           </nav>
-          <section id="view">
+          <main id="view">
             {tab === 'stats' && <Stats />}
             {tab === 'products' && <Products ask={ask} />}
             {tab === 'categories' && <Categories ask={ask} />}
             {tab === 'policies' && <Policies ask={ask} />}
             {tab === 'orders' && <Orders />}
             {tab === 'users' && <Users ask={ask} />}
-          </section>
+          </main>
         </div>
       )}
       {conf && (
@@ -817,6 +819,6 @@ export default function Admin({ user, setUser, hash }) {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

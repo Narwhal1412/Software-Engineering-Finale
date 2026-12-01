@@ -765,6 +765,34 @@ async fn customer_can_fill_cart_and_place_order() {
 
 #[tokio::test]
 #[ignore = "cần MariaDB đã nạp init.sql"]
+async fn order_preserves_wallet_and_qr_payment_methods() {
+    let app = app().await;
+    let admin = admin_token(&app).await;
+    let (token, _, _) = register_customer(&app).await;
+    let product_id = create_product(&app, &admin, &unique("sp"), 1_000_000, None).await;
+
+    for payment in ["wallet", "qr"] {
+        add_to_cart(&app, &token, product_id, 1).await;
+        let mut body = order_body();
+        body["paymentMethod"] = json!(payment);
+        let (status, order) = send(&app, "POST", "/api/orders", Some(&token), Some(body)).await;
+        assert_eq!(status, StatusCode::CREATED);
+        assert_eq!(order["paymentMethod"], payment);
+
+        let (status, orders) = send(&app, "GET", "/api/orders", Some(&token), None).await;
+        assert_eq!(status, StatusCode::OK);
+        let persisted = orders
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|saved| saved["id"] == order["id"])
+            .unwrap();
+        assert_eq!(persisted["paymentMethod"], payment);
+    }
+}
+
+#[tokio::test]
+#[ignore = "cần MariaDB đã nạp init.sql"]
 async fn cart_validates_quantity_product_and_removal() {
     let app = app().await;
     let admin = admin_token(&app).await;

@@ -119,7 +119,7 @@ docker compose up --build
 | Backend API | http://localhost:3000 |
 | MariaDB | 127.0.0.1:3306 (chỉ máy local) |
 
-> Backend lưu dữ liệu trong **MariaDB** (bản mock in-memory chỉ dùng cho test). Dữ liệu mẫu nạp từ `init.sql` ở lần chạy đầu tiên, mỗi sản phẩm mẫu đã có sẵn tồn kho (`stock`). Tài khoản demo (mật khẩu `123456`): `admin@pc.vn`, `khach1@pc.vn`, `khach2@pc.vn`, `khach3@pc.vn`. Xem [Backend/README.md](Backend/README.md).
+> Demo account: (password: `123456`): `admin@pc.vn`, `khach1@pc.vn`, `khach2@pc.vn`, `khach3@pc.vn`.
 
 Stop everything with `docker compose down`.
 

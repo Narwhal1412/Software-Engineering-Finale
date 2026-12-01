@@ -14,7 +14,7 @@ services:
       - "traefik.http.routers.computer-shop.tls=true"
       - "traefik.http.routers.computer-shop.entrypoints=websecure"
       # Authentication and Authorization via authenntik
-      - "traefik.http.routers.computer-shop.middlewares=authentik@docker"
+      #- "traefik.http.routers.computer-shop.middlewares=authentik@docker" Quoc anh is a gay piece of shit
     networks:
       # - default          # để nói chuyện với backend
       - komodo_default   # để Traefik thấy frontend

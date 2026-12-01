@@ -17,7 +17,7 @@
 This repository is dedicated towards using Open Source Softwares to create the program,as well as document any hurdles along the way.
 
 **Key Features**
-- Storefront: live search, category filter, sorting, pinned products, shopping cart and checkout (cash on delivery or bank transfer)
+- Storefront with live search, category filters, sorting, pinned products, a shopping cart and a dedicated checkout page. Checkout records cash on delivery, e-wallet or QR. E-wallet and QR are demo options that record the selected method on the order.
 - **Product detail dialog:** click a product to see its specs, stock and the shop's policies and offers (warranty, returns, delivery... as set by the admin, per category or for all products)
 - Customer accounts: register, log in, edit profile, order history, cancel a `pending` order
 - Admin panel (`/#/admin`): statistics, products (image upload, pin, stock), categories, **policies and offers**, orders, members
@@ -122,6 +122,9 @@ docker compose up --build
 > Backend lưu dữ liệu trong **MariaDB** (bản mock in-memory chỉ dùng cho test). Dữ liệu mẫu nạp từ `init.sql` ở lần chạy đầu tiên, mỗi sản phẩm mẫu đã có sẵn tồn kho (`stock`). Tài khoản demo (mật khẩu `123456`): `admin@pc.vn`, `khach1@pc.vn`, `khach2@pc.vn`, `khach3@pc.vn`. Xem [Backend/README.md](Backend/README.md).
 
 Stop everything with `docker compose down`.
+
+For an existing MariaDB volume, apply [the payment-method migration](Database/migrations/001_order_payment_methods.sql)
+to the project's database before using e-wallet or QR at checkout. Fresh volumes use the updated initialization script.
 
 > **Upgrading from a version without stock control:** `init.sql` now creates `products.stock` but only runs on an empty database. Run `docker compose down -v` first (this deletes the old data), or follow the `ALTER TABLE` steps in [Backend/README.md](Backend/README.md#database-note-upgrading-an-existing-database).
 
